@@ -36,10 +36,12 @@ Aplikasi web berbasis **Streamlit** yang berjalan sepenuhnya secara lokal pada *
 
 ```text
 .
-├── app.py                                # Aplikasi web utama Streamlit (4 Tab)
-├── jalankan_demo.bat                     # Launcher cepat Windows
-├── requirements.txt                      # Dependensi Python
-├── .streamlit/config.toml                # Konfigurasi tema Antarmuka
+├── app.py                                                # Aplikasi web utama Streamlit (4 Tab Editorial Daylight)
+├── DESIGN.md                                             # Kontrak desain visual & standar kontras WCAG AA
+├── jalankan_demo.bat                                     # Launcher cepat Windows
+├── requirements.txt                                      # Dependensi Python
+├── Presentasi_Final_Project_PCD_Kelompok5_Redesign.pptx  # Salindia presentasi akhir kelas (16 slide)
+├── .streamlit/config.toml                                # Konfigurasi tema Antarmuka
 ├── modules/
 │   ├── enhancement.py                    # CIELAB L*, Adaptive Gamma, & CLAHE
 │   ├── face_engine.py                    # YuNet 5-landmark & SFace 128-D ONNX
@@ -76,6 +78,17 @@ Aplikasi web berbasis **Streamlit** yang berjalan sepenuhnya secara lokal pada *
    ```
    Atau di Windows cukup klik dua kali **`jalankan_demo.bat`**.
 3. Buka browser di `http://localhost:8501` (alamat `localhost` diperlukan agar izin kamera **Webcam Live** `getUserMedia` aktif penuh).
+
+---
+
+## Dataset & Tautan Sumber
+
+| Dataset / Aset | Ukuran / Jumlah | Sumber / Tautan | Kegunaan dalam Proyek |
+| :--- | :--- | :--- | :--- |
+| **Labeled Faces in the Wild (LFW)** | 13.233+ citra wajah (96 individu / 300 pasang & 60 uji gelap) | [vis-www.cs.umass.edu/lfw](http://vis-www.cs.umass.edu/lfw/) *(otomatis via `python scripts/01_download_models.py`)* | Benchmark verifikasi identitas SFace & simulasi kondisi Low-Light (Gamma `1,0`–`4,5`). |
+| **Dataset Anti-Spoofing Smartphone** | `523` citra *full-frame* (`287` *real* + `236` *spoof* layar HP & cetak) | [Google Drive Dataset Anti-Spoofing (523 Citra)](https://drive.google.com/drive/folders/1LStpvFjFrSdjM77nhHZA7yeyMyF4VC-d?usp=sharing) *(berisi arsip `Dataset_AntiSpoofing_Kelompok5_523citra.zip` ±115 MB; tidak masuk repo GitHub)* | Pelatihan & evaluasi SVM RBF (`105` fitur Dual-Scale) serta validasi Hybrid Anti-Spoofing (`80%` latih / `20%` uji). |
+| **Citra Demo Kelas Bawaan** | `2` citra (`lena.jpg`, `solvay_1927.jpg`) | Tersedia langsung di [`data/demo_kelas/`](data/demo_kelas/) | Demo cepat tab Presensi, inspeksi pipeline Lab PCD, & uji deteksi 29 multi-wajah serentak. |
+| **Model Pralatih ONNX** | `4` berkas ONNX (`YuNet`, `SFace`, `MiniFASNetV2`, `MiniFASNetV1SE`) | [OpenCV Model Zoo](https://github.com/opencv/opencv_zoo) & [Silent-Face-Anti-Spoofing](https://github.com/minivision-ai/Silent-Face-Anti-Spoofing) | Sudah tersedia di `artifacts/models/` dan dapat diunduh ulang via `scripts/01_download_models.py`. |
 
 ---
 
@@ -131,9 +144,9 @@ Skrip ini menjalankan:
 ---
 
 ## Dokumen Laporan & Presentasi (`docs/`)
-- `docs/Laporan_Final_Project_PCD_Kelompok5.pdf` — Laporan Proyek Akhir resmi (33 halaman, sitasi APA & persamaan LaTeX native Word).
+- `docs/Laporan_Final_Project_PCD_Kelompok5.pdf` — Laporan Proyek Akhir resmi (Bab I–V lengkap: Pendahuluan, Tinjauan Pustaka & Penelitian Terkait, Metodologi, Hasil & Analisis Kegagalan, Kesimpulan & Saran, Daftar Pustaka APA, serta persamaan LaTeX native Word).
 - `docs/Laporan_Final_Project_PCD_Kelompok5.docx` — Sumber dokumen Microsoft Word siap sunting.
 - `docs/referensi_kelompok5.bib` — Berkas referensi BibTeX (10 rujukan ilmiah).
-- `docs/Presentasi_Final_Project_PCD_Kelompok5.pptx` — Salindia presentasi sidang/demo (14 slide).
+- `docs/Presentasi_Final_Project_PCD_Kelompok5.pptx` & `Presentasi_Final_Project_PCD_Kelompok5_Redesign.pptx` — Salindia presentasi akhir di kelas (16 slide: Cover, Tim Proyek, & 14 slide konten terstruktur).
 
 
