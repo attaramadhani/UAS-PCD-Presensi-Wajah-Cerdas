@@ -5,7 +5,15 @@ import cv2
 import numpy as np
 
 
-COSINE_THRESHOLD_DEFAULT = 0.363  # Ambang batas standar resmi OpenCV SFace
+COSINE_THRESHOLD_DEFAULT = 0.363  # Ambang batas standar resmi OpenCV SFace (dipakai untuk eksperimen LFW)
+
+# Ambang khusus presensi kelas. 0.363 terlalu longgar untuk wajah teman sekelas yang mirip
+# (difoto dengan kamera & pencahayaan sama): dua mahasiswa BERBEDA di database sudah
+# saling bernilai 0.395. Karena itu presensi memakai ambang yang lebih ketat.
+PRESENSI_THRESHOLD_DEFAULT = 0.45
+# Skor terbaik harus unggul minimal sebesar ini dari orang terdaftar kedua.
+# Jika dua orang sama-sama "mirip", wajah ditolak agar tidak salah absen.
+MARGIN_DEFAULT = 0.07
 
 
 def resize_max_side(img_bgr, max_side=1280):
@@ -95,19 +103,33 @@ class FaceEngine:
         e2 = np.asarray(emb2, dtype=np.float32).reshape(1, -1)
         return float(self.recognizer.match(e1, e2, cv2.FaceRecognizerSF_FR_COSINE))
 
-    def match_identity(self, query_emb, db_embeddings, db_nims, db_names, threshold=COSINE_THRESHOLD_DEFAULT):
-        """Mencocokkan embedding wajah uji terhadap database mahasiswa terdaftar."""
+    def match_identity(self, query_emb, db_embeddings, db_nims, db_names,
+                       threshold=PRESENSI_THRESHOLD_DEFAULT, margin=MARGIN_DEFAULT):
+        """Mencocokkan embedding wajah uji terhadap database mahasiswa terdaftar.
+
+        Wajah dianggap dikenali hanya jika:
+        1. skor kemiripan terbaik >= threshold (cukup mirip), dan
+        2. skor terbaik unggul >= margin dari orang terdaftar lain (tidak ambigu).
+        Selain itu dikembalikan sebagai "Tidak Terdaftar".
+        """
         if db_embeddings is None or len(db_embeddings) == 0:
             return False, None, "Tidak Terdaftar", 0.0
 
-        best_score = -1.0
-        best_idx = -1
+        # Skor terbaik per orang (NIM), agar beberapa foto milik orang yang sama
+        # tidak dihitung sebagai "orang kedua".
+        best_per_person = {}
         for idx, ref_emb in enumerate(db_embeddings):
             score = self.cosine_similarity(query_emb, ref_emb)
-            if score > best_score:
-                best_score = score
-                best_idx = idx
+            key = str(db_nims[idx])
+            if key not in best_per_person or score > best_per_person[key][0]:
+                best_per_person[key] = (score, idx)
 
-        if best_idx >= 0 and best_score >= float(threshold):
+        ranked = sorted(best_per_person.values(), key=lambda t: t[0], reverse=True)
+        best_score, best_idx = ranked[0]
+        second_score = ranked[1][0] if len(ranked) > 1 else -1.0
+
+        cukup_mirip = best_score >= float(threshold)
+        tidak_ambigu = (best_score - second_score) >= float(margin)
+        if cukup_mirip and tidak_ambigu:
             return True, str(db_nims[best_idx]), str(db_names[best_idx]), best_score
         return False, None, "Tidak Terdaftar", max(0.0, best_score)

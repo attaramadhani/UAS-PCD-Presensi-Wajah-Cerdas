@@ -151,6 +151,15 @@ class StudentDatabase:
         self.save(embeddings[keep_mask], ids[keep_mask], names[keep_mask], labels[keep_mask])
         return True
 
+    def delete_all(self):
+        """Menghapus seluruh database wajah (embedding .npz dan master CSV). Riwayat presensi tidak disentuh."""
+        _, ids, _, _ = self._load_full()
+        count = int(len(ids))
+        for path in (self.emb_path, self.master_csv):
+            if os.path.isfile(path):
+                os.remove(path)
+        return count
+
     def list_students(self, id_col="ID", label_col="Label"):
         """Mengembalikan DataFrame daftar subjek terdaftar dengan nama kolom dapat dikustomisasi."""
         if os.path.exists(self.master_csv):

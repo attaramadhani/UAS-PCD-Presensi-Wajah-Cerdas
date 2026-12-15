@@ -32,3 +32,7 @@ Thumbs.db
 .~lock.*
 *.tmp
 *.log
+
+# Python portabel (dibuat oleh jalankan_demo.bat, ukurannya besar)
+python_portable/
+cadangan_*/

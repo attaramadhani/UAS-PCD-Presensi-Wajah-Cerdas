@@ -23,7 +23,7 @@ if BASE_DIR not in sys.path:
 
 from modules.database import StudentDatabase
 from modules.enhancement import analyze_lighting, apply_adaptive_enhancement
-from modules.face_engine import COSINE_THRESHOLD_DEFAULT, FaceEngine, resize_max_side
+from modules.face_engine import PRESENSI_THRESHOLD_DEFAULT, FaceEngine, resize_max_side
 from modules.live_webcam import (
     build_overlay_boxes,
     decode_data_url_to_bgr,
@@ -1441,7 +1441,14 @@ def main():
             st.markdown("**Parameter Algoritma PCD**")
             use_clahe = st.toggle("Adaptive Low-Light CLAHE", value=True, help="Otomatis memperbaiki ruang gelap/backlight di kanal CIELAB L*.")
             use_spoof = st.toggle("Filter Anti-Spoofing LBP", value=True, help="Menolak foto wajah dari layar HP/kertas.")
-            cos_thr = st.slider("Ambang Cosine SFace", 0.25, 0.65, float(COSINE_THRESHOLD_DEFAULT), 0.01)
+            cos_thr = st.slider(
+                "Ambang Cosine SFace",
+                0.35,
+                0.75,
+                float(PRESENSI_THRESHOLD_DEFAULT),
+                0.01,
+                help="Makin tinggi makin ketat. Naikkan jika orang yang belum terdaftar masih dikenali sebagai orang lain; turunkan sedikit jika wajah terdaftar sering ditolak.",
+            )
             det_thr = st.slider("Ambang Keyakinan YuNet", 0.45, 0.90, 0.70, 0.05)
             spoof_thr = st.slider(
                 "Ambang Anti-Spoofing (Real)",
@@ -2230,6 +2237,37 @@ def main():
                         saved_cnt += 1
                     st.success(f"{saved_cnt} sampel tersimpan. Jalankan `python scripts/02_train_antispoofing.py` untuk melatih SVM.")
 
+                def _foto_sampel(folder):
+                    if not os.path.isdir(folder):
+                        return []
+                    return [
+                        os.path.join(folder, f) for f in os.listdir(folder)
+                        if f.lower().endswith((".jpg", ".jpeg", ".png"))
+                    ]
+
+                foto_real = _foto_sampel(SPOOF_REAL_DIR)
+                foto_spoof = _foto_sampel(SPOOF_FAKE_DIR)
+                st.caption(f"Tersimpan saat ini: {len(foto_real)} foto real, {len(foto_spoof)} foto spoof.")
+                if foto_real or foto_spoof:
+                    konfirm_sampel = st.checkbox(
+                        "Konfirmasi: hapus semua foto sampel anti-spoofing (real & spoof). Model SVM yang sudah dilatih tidak ikut terhapus.",
+                        key="konfirm_hapus_sampel",
+                    )
+                    if st.button(
+                        "Hapus Semua Foto Sampel",
+                        disabled=not konfirm_sampel,
+                        width="stretch",
+                        key="btn_hapus_sampel",
+                    ):
+                        for fp in foto_real + foto_spoof:
+                            os.remove(fp)
+                        st.session_state.pop("konfirm_hapus_sampel", None)
+                        st.session_state["flash_hapus_sampel"] = f"{len(foto_real) + len(foto_spoof)} foto sampel dihapus."
+                        st.rerun()
+                flash_sampel = st.session_state.pop("flash_hapus_sampel", None)
+                if flash_sampel:
+                    st.success(flash_sampel)
+
         with col_list:
             with st.container(border=True):
                 st.markdown(f'<p class="section-title">Daftar {html.escape(subjek_lbl)} Terdaftar</p>', unsafe_allow_html=True)
@@ -2238,19 +2276,59 @@ def main():
                     unsafe_allow_html=True,
                 )
 
+                flash_db = st.session_state.pop("flash_hapus_wajah", None)
+                if flash_db:
+                    st.success(flash_db)
+
                 df_master = db.list_students(id_col=id_lbl, label_col=group_lbl)
                 if df_master.empty:
                     st.info(f"Belum ada {subjek_lbl.lower()} yang terdaftar di database.")
                 else:
                     st.dataframe(df_master, width="stretch", hide_index=True)
-                    d_col1, d_col2 = st.columns([1.8, 1.2])
-                    with d_col1:
-                        del_nim = st.selectbox(f"Pilih {id_lbl} untuk dihapus", options=df_master[id_lbl].tolist(), label_visibility="collapsed")
-                    with d_col2:
-                        if st.button(f"Hapus {id_lbl}", width="stretch"):
-                            if db.delete(del_nim):
-                                st.success(f"{id_lbl} {del_nim} dihapus.")
-                                st.rerun()
+
+                    st.markdown('<p class="section-title">Hapus Data Wajah</p>', unsafe_allow_html=True)
+                    opsi_hapus = {
+                        f"{r[id_lbl]} — {r['Nama']}": str(r[id_lbl]) for _, r in df_master.iterrows()
+                    }
+                    pick_hapus = st.selectbox(
+                        f"Pilih {subjek_lbl.lower()} yang akan dihapus",
+                        options=list(opsi_hapus.keys()),
+                        key="pick_hapus_wajah",
+                    )
+                    konfirm_satu = st.checkbox(
+                        f"Saya yakin ingin menghapus data wajah {pick_hapus}",
+                        key="konfirm_hapus_satu",
+                    )
+                    if st.button(
+                        f"Hapus {subjek_lbl} Terpilih",
+                        disabled=not konfirm_satu,
+                        width="stretch",
+                        key="btn_hapus_satu",
+                    ):
+                        if db.delete(opsi_hapus[pick_hapus]):
+                            st.session_state["flash_hapus_wajah"] = f"Data wajah {pick_hapus} telah dihapus."
+                            st.session_state.pop("konfirm_hapus_satu", None)
+                            st.rerun()
+
+                    st.divider()
+                    konfirm_semua = st.checkbox(
+                        f"Konfirmasi: hapus SELURUH database wajah ({len(df_master)} {subjek_lbl.lower()}). "
+                        "Riwayat presensi tetap aman. Tindakan ini tidak bisa dibatalkan.",
+                        key="konfirm_hapus_semua_wajah",
+                    )
+                    if st.button(
+                        "Hapus Semua Database Wajah",
+                        type="primary",
+                        disabled=not konfirm_semua,
+                        width="stretch",
+                        key="btn_hapus_semua_wajah",
+                    ):
+                        n_hapus = db.delete_all()
+                        st.session_state["flash_hapus_wajah"] = (
+                            f"Seluruh database wajah ({n_hapus} {subjek_lbl.lower()}) telah dihapus."
+                        )
+                        st.session_state.pop("konfirm_hapus_semua_wajah", None)
+                        st.rerun()
 
     # -------------------------------------------------------------------------
     # TAB 3: LAB VISUAL PCD (PIPELINE BEFORE - AFTER)

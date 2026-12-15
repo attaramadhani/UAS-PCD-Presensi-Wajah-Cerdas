@@ -1,0 +1,12 @@
+# Versi persis yang dipakai saat model dilatih dan diuji (Python 3.15.0, Windows 64-bit).
+# Dipakai oleh jalankan_demo.bat saat menyiapkan Python portabel.
+opencv-python==5.0.0.93
+numpy==2.5.4
+pandas==3.0.6
+scikit-learn==1.9.1
+scipy==1.18.1
+matplotlib==3.11.2
+pillow==12.3.0
+joblib==1.6.0
+streamlit==1.66.0
+openpyxl==3.1.5
