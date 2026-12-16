@@ -140,7 +140,7 @@ Bobot model ONNX (`YuNet`, `SFace`, `MiniFASNetV2`, `MiniFASNetV1SE`) dan model 
 | Aset / Komponen | Ukuran & Komposisi | Tautan Sumber Resmi | Kegunaan dalam Proyek |
 | :--- | :--- | :--- | :--- |
 | **Dataset 1: Labeled Faces in the Wild (LFW)** | 13.233+ citra wajah (300 pasang uji identik/berbeda & 60 citra uji gelap) | [vis-www.cs.umass.edu/lfw](http://vis-www.cs.umass.edu/lfw/) *(otomatis via `scripts/01_download_models.py`)* | Benchmark verifikasi identitas SFace (`θ = 0,363`) & simulasi Low-Light (Gamma `1,0`–`4,5`). |
-| **Dataset 2: Anti-Spoofing Smartphone (`secondlife-ai`)** | `523` citra *full-frame* (`287` *real* `phone_real_*` + `236` *spoof* [`189` layar HP + `47` cetak]) | Sumber asli: [Hugging Face `secondlife-ai/anti-spoofing`](https://huggingface.co/datasets/secondlife-ai/anti-spoofing)<br>Arsip siap pakai (114,5 MB): [Google Drive Kelompok 5 (`Dataset_AntiSpoofing_Kelompok5_523citra.zip`)](https://drive.google.com/drive/folders/1LStpvFjFrSdjM77nhHZA7yeyMyF4VC-d?usp=sharing) | Pelatihan & validasi SVM RBF (`105` fitur Dual-Scale) serta evaluasi Hybrid Anti-Spoofing (`80%` latih / `20%` uji = 105 citra). |
+| **Dataset 2: Anti-Spoofing Smartphone (`secondlife-ai/anti-spoofing`)** | `523` citra *full-frame* (subset resmi: `287` `realperson` + `236` *spoof* [`189` `fake_screen` + `47` `fake_printed`]) | [Hugging Face `secondlife-ai/anti-spoofing`](https://huggingface.co/datasets/secondlife-ai/anti-spoofing) *(lisensi Apache-2.0)* | Pelatihan & validasi SVM RBF (`105` fitur Dual-Scale) serta evaluasi Hybrid Anti-Spoofing (`80%` latih / `20%` uji = 105 citra). |
 | **Citra Demo Kelas Bawaan** | `2` citra (`lena.jpg`, `solvay_1927.jpg`) | Tersedia langsung di [`data/demo_kelas/`](data/demo_kelas/) | Demo cepat Tab Presensi, Lab PCD, & uji deteksi 29 multi-wajah serentak. |
 | **Model Pralatih 1 & 2: YuNet & SFace ONNX** | `0,22 MB` (`YuNet`) & `36,90 MB` (`SFace`) | [OpenCV Model Zoo](https://github.com/opencv/opencv_zoo) (Wu et al., 2023; Zhong et al., 2021) | Deteksi multi-wajah + 5-landmark & ekstraksi *embedding* identitas 128-D. |
 | **Model Pralatih 3 & 4: MiniFASNetV2 & MiniFASNetV1SE ONNX** | `1,66 MB` (`2,7×`) & `1,66 MB` (`4,0×`) | [Silent-Face-Anti-Spoofing](https://github.com/minivision-ai/Silent-Face-Anti-Spoofing) & [mirror ONNX](https://github.com/QingHeYang/Silent-Face-Anti-Spoofing-onnx) (Minivision Technology, 2020, Apache-2.0) | Tulang punggung anti-spoofing multi-skala (bobot fusi `0,78` + aturan veto `P_FAS < 0,25`). |
@@ -160,9 +160,9 @@ Skrip ini otomatis:
 - Mengunduh dan menyimpan *cache* korpus publik **Labeled Faces in the Wild (LFW)** ke `data/raw_lfw/`.
 
 ### Langkah 2 — Siapkan Dataset Anti-Spoofing & Latih Model Hybrid
-1. Unduh arsip **`Dataset_AntiSpoofing_Kelompok5_523citra.zip`** dari [Google Drive Dataset Anti-Spoofing](https://drive.google.com/drive/folders/1LStpvFjFrSdjM77nhHZA7yeyMyF4VC-d?usp=sharing) (atau unduh langsung dari [Hugging Face `secondlife-ai/anti-spoofing`](https://huggingface.co/datasets/secondlife-ai/anti-spoofing)) lalu ekstrak isinya agar terstruktur sebagai berikut:
-   - `data/spoof_dataset/real/` → **287 citra** wajah asli (`phone_real_*`).
-   - `data/spoof_dataset/spoof/` → **236 citra** serangan layar HP & cetak (`phone_screen_*` dan `print_printed_*`).
+1. Unduh dataset resmi **`secondlife-ai/anti-spoofing`** dari [Hugging Face Datasets (`secondlife-ai/anti-spoofing`)](https://huggingface.co/datasets/secondlife-ai/anti-spoofing) (lisensi Apache-2.0), lalu tempatkan citra ke dalam dua folder berikut:
+   - `data/spoof_dataset/real/` → citra wajah asli dari folder resmi **`realperson/`** (dalam evaluasi laporan digunakan `287` citra).
+   - `data/spoof_dataset/spoof/` → citra serangan layar & cetak dari folder resmi **`fake_screen/`** dan **`fake_printed/`** (dalam evaluasi laporan digunakan `189` citra layar + `47` citra cetak = `236` citra).
 2. Jalankan pelatihan & evaluasi:
    ```bash
    python scripts/02_train_antispoofing.py
